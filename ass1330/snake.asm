@@ -12,8 +12,7 @@
     .set DIR_RIGHT, 261
     .set MAX_LENGTH, 100
     .set DELAY, 100000
-
-game_over_msg: .asciz "Game Over! Press any key..."
+    .set BORDER_CHAR, '#'
 
 .section .bss
     .lcomm snake_length, 4
@@ -33,7 +32,7 @@ game_over_msg: .asciz "Game Over! Press any key..."
 start_game:
     pushq %rbp
     movq %rsp, %rbp
-    subq $8, %rsp      # Align stack before any function calls
+    subq $8, %rsp
     pushq %rbx
     pushq %r12
     pushq %r13
@@ -120,12 +119,6 @@ no_key:
     jmp game_loop
 
 exit_game:
-    movl $10, %edi
-    movl $10, %esi
-    leaq game_over_msg(%rip), %rdx
-    call board_put_str
-    
-    call board_get_key
     call game_exit
     
     popq %r15
@@ -304,15 +297,36 @@ draw_board:
     pushq %r12
     pushq %r13
     
+    # Draw top border
+    movl $-1, %r12d
+draw_top_border:
+    incl %r12d
+    cmpl $BOARD_WIDTH, %r12d
+    jg draw_sides
+    
+    movl %r12d, %edi
+    movl $-1, %esi
+    movl $BORDER_CHAR, %edx
+    call board_put_char
+    jmp draw_top_border
+
+draw_sides:
     xorl %r13d, %r13d
 clear_y:
     cmpl $BOARD_HEIGHT, %r13d
-    jge draw_apples
+    jge draw_bottom_border
     
+    # Draw left border
+    movl $-1, %edi
+    movl %r13d, %esi
+    movl $BORDER_CHAR, %edx
+    call board_put_char
+    
+    # Clear row
     xorl %r12d, %r12d
 clear_x:
     cmpl $BOARD_WIDTH, %r12d
-    jge clear_y_next
+    jge draw_right_border
     
     movl %r12d, %edi
     movl %r13d, %esi
@@ -322,9 +336,29 @@ clear_x:
     incl %r12d
     jmp clear_x
 
-clear_y_next:
+draw_right_border:
+    # Draw right border
+    movl $BOARD_WIDTH, %edi
+    movl %r13d, %esi
+    movl $BORDER_CHAR, %edx
+    call board_put_char
+    
     incl %r13d
     jmp clear_y
+
+draw_bottom_border:
+    # Draw bottom border
+    movl $-1, %r12d
+draw_bottom_loop:
+    incl %r12d
+    cmpl $BOARD_WIDTH, %r12d
+    jg draw_apples
+    
+    movl %r12d, %edi
+    movl $BOARD_HEIGHT, %esi
+    movl $BORDER_CHAR, %edx
+    call board_put_char
+    jmp draw_bottom_loop
 
 draw_apples:
     leaq apple_count(%rip), %rax
